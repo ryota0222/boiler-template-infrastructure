@@ -1,0 +1,78 @@
+name: run-ci
+
+on:
+  pull_request:
+    paths:
+      - "terraform/**"
+      - "**.yaml"
+      - "**.yml"
+      - ".tflint.hcl"
+      - ".mise.toml"
+  push:
+    branches:
+      - main
+    paths:
+      - "terraform/**"
+      - "**.yaml"
+      - "**.yml"
+      - ".tflint.hcl"
+      - ".mise.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-terraform:
+    name: fmt / validate / tflint (${{ matrix.layer }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [bootstrap, application-infrastructure]
+    defaults:
+      run:
+        working-directory: terraform/${{ matrix.layer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup mise
+        uses: jdx/mise-action@dad1bfd3df957f44999b559dd69dc1671cb4e9ea # v4.2.1
+        with:
+          install: true
+          cache: true
+
+      - name: terraform fmt
+        run: terraform fmt -check -diff
+
+      - name: terraform init (backend 無効)
+        run: terraform init -backend=false -input=false
+
+      - name: terraform validate
+        run: terraform validate -no-color
+
+      - name: tflint --init
+        run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: tflint
+        run: tflint --format compact
+
+  lint-yaml:
+    name: yamllint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup mise
+        uses: jdx/mise-action@dad1bfd3df957f44999b559dd69dc1671cb4e9ea # v4.2.1
+        with:
+          install: true
+          cache: true
+
+      - name: yamllint
+        run: yamllint --strict --format github .

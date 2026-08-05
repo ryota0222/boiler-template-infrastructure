@@ -1,0 +1,17 @@
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.backup
+
+*.tfvars
+*.tfvars.json
+
+*.tfplan
+
+crash.log
+crash.*.log
+
+.mise.local.toml
+
+docs/design/
+docs/plans/

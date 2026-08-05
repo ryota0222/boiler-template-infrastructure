@@ -1,0 +1,16 @@
+extends: default
+
+yaml-files:
+  - "*.yaml"
+  - "*.yml"
+  - "*.yaml.tftpl"
+
+ignore-from-file: .gitignore
+
+rules:
+  line-length: disable
+  document-start: disable
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1

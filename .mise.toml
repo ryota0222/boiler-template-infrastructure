@@ -1,0 +1,91 @@
+[tools]
+terraform = "1.15.8"
+tflint    = "0.64.0"
+yamllint  = "1.38.0"
+
+[env]
+TFLINT_CONFIG_FILE   = "{{config_root}}/.tflint.hcl"
+YAMLLINT_CONFIG_FILE = "{{config_root}}/.yamllint.yaml"
+
+[tasks.verify]
+description = "全レイヤの整形確認 / validate / tflint と、YAML の lint を回す"
+run = '''
+set -u
+status=0
+
+for layer in terraform/*/; do
+  name=$(basename "$layer")
+  echo "=== $name ==="
+
+  terraform fmt -check -diff "$layer" || status=1
+
+  if [ -d "$layer/.terraform" ]; then
+    terraform -chdir="$layer" validate -no-color || status=1
+  else
+    echo "validate をスキップ: provider 未取得。mise run init を実行する"
+  fi
+
+  tflint --chdir="$layer" --format compact || status=1
+done
+
+echo "=== yaml ==="
+yamllint --strict . || status=1
+
+exit $status
+'''
+
+[tasks.format]
+description = "terraform fmt の差分を書き込む"
+run = "terraform fmt -recursive terraform/"
+
+[tasks.init]
+description = "各レイヤの provider を取得する。backend は無効なのでクラウドには接続しない"
+run = '''
+set -eu
+for layer in terraform/*/; do
+  echo "=== $(basename "$layer") ==="
+  terraform -chdir="$layer" init -backend=false -input=false
+done
+'''
+
+[tasks.setup]
+description = "クラウドプロファイルを配置し、テンプレートの名前を書き換える"
+usage = '''
+arg "<cloud>" help="google-cloud か aws"
+arg "<name>" help="プロジェクト名。README と CLAUDE.md の見出しに使う"
+flag "--state-bucket <bucket>" help="state を置くバケット名" default="CHANGE-ME-tfstate"
+'''
+run = '''
+set -eu
+
+cloud="$usage_cloud"
+name="$usage_name"
+bucket="$usage_state_bucket"
+profile="cloud-profiles/$cloud"
+
+if [ ! -d "$profile" ]; then
+  echo "プロファイルがない: $profile" >&2
+  echo "選べるのは: $(ls cloud-profiles | grep -v README.md | tr '\n' ' ')" >&2
+  exit 1
+fi
+
+if [ -d terraform ]; then
+  echo "terraform/ が既にある。配置済みとみなして中止する" >&2
+  exit 1
+fi
+
+cp -R "$profile/terraform" ./terraform
+cp "$profile/tflint.hcl" ./.tflint.hcl
+cp "$profile"/rules/*.md ./.claude/rules/
+
+find terraform -name backend.tf -exec sed -i '' "s/CHANGE-ME-tfstate/$bucket/g" {} +
+sed -i '' "1s/.*/# $name/" README.md .claude/CLAUDE.md
+
+echo "配置した: $cloud"
+echo "書き換えた: プロジェクト名 -> $name, state バケット -> $bucket"
+echo
+echo "残りの手順:"
+echo "  1. README.md と .claude/CLAUDE.md の説明文を書き換える"
+echo "  2. cloud-profiles/ を削除する"
+echo "  3. mise run init && mise run verify"
+'''
