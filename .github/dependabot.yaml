@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # terraform/ は mise run setup が作るため、その前は cloud-profiles/ の雛形を見る
+  - package-ecosystem: terraform
+    directories:
+      - /terraform/*
+      - /cloud-profiles/*/terraform/*
+    schedule:
+      interval: weekly
