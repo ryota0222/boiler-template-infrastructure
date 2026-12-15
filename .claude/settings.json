@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
     "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
   },
@@ -91,14 +92,19 @@
       "Bash(* ~/.config/gh/*)",
       "Read(/.mise.local.toml)",
       "Edit(/.mise.local.toml)",
-      "Write(/.mise.local.toml)",
       "Edit(/terraform/**/.terraform.lock.hcl)",
-      "Write(/terraform/**/.terraform.lock.hcl)",
       "Read(~/.ssh/**)",
       "Read(~/.config/gcloud/**)",
       "Read(~/.config/gh/**)"
     ],
-    "disableBypassPermissionsMode": "disable"
+    "disableBypassPermissionsMode": "disable",
+    "ask": [
+      "Edit(/.claude/settings.json)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.tflint.hcl)",
+      "Edit(/.yamllint.yaml)",
+      "Edit(/REVIEW.md)"
+    ]
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true

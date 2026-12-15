@@ -68,14 +68,9 @@ A new layer is a directory under `terraform/` with its own `backend.tf`, a state
 key or prefix matching the directory name, and a documented position in the apply
 order.
 
-The `mise` tasks walk `terraform/*/`, so `verify`, `format`, and `init` pick up a
-new layer with no change. Two places still name layers and must be updated by hand:
-
-- the table at the top of this file
-- the matrix in `.github/workflows/run-ci.yaml`
-
-A layer missing from the CI matrix passes review without ever being validated, so
-add it in the same commit that creates the directory.
+The `mise` tasks and `.github/workflows/run-ci.yaml` walk `terraform/*/`, so
+`verify`, `format`, `init`, and CI pick up a new layer with no change. One place
+still names layers and must be updated by hand: the table at the top of this file.
 
 The state bucket name is written literally in every `backend.tf`, because a
 backend block cannot resolve variables. Do not try to replace it with one. Every
