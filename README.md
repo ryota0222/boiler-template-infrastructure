@@ -133,6 +133,11 @@ tflint のルールセットもハッシュは書けない。代わりに `signa
 想定した GitHub Actions のワークフローが生成した成果物であることを検証する。既定値の
 `auto` は attestation が無いと PGP に落ちるので、明示して落ちないようにしてある。
 
+### 更新
+
+GitHub Actions と Terraform provider は、Dependabot が新しい版への PR を出す
+（`.github/dependabot.yaml`）。表の残りは Dependabot が対応していないので、手で上げる。
+
 ## 初回構築
 
 state の置き場が無い間はリモート backend を使えないため、bootstrap だけローカル state で
