@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "terraform/**"
+      - "cloud-profiles/**"
       - "**.yaml"
       - "**.yml"
       - ".tflint.hcl"
@@ -13,6 +14,7 @@ on:
       - main
     paths:
       - "terraform/**"
+      - "cloud-profiles/**"
       - "**.yaml"
       - "**.yml"
       - ".tflint.hcl"
@@ -26,16 +28,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  list-layers:
+    name: レイヤを列挙する
+    runs-on: ubuntu-latest
+    outputs:
+      layers: ${{ steps.list.outputs.layers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # terraform/ は mise run setup が作るため、その前は cloud-profiles/ の雛形を検査する
+      - name: レイヤを列挙する
+        id: list
+        run: |
+          if [ -d terraform ]; then
+            layers=$(find terraform -mindepth 1 -maxdepth 1 -type d | sort \
+              | jq -R '{directory: ., tflint_config: ".tflint.hcl"}' | jq -sc .)
+          elif [ -d cloud-profiles ]; then
+            layers=$(find cloud-profiles -mindepth 3 -maxdepth 3 -type d -path '*/terraform/*' | sort \
+              | jq -R '{directory: ., tflint_config: (split("/")[0:2] | join("/") + "/tflint.hcl")}' | jq -sc .)
+          else
+            layers='[]'
+          fi
+          echo "layers=$layers" >> "$GITHUB_OUTPUT"
+
   lint-terraform:
-    name: fmt / validate / tflint (${{ matrix.layer }})
+    name: fmt / validate / tflint (${{ matrix.layer.directory }})
+    needs: list-layers
+    if: needs.list-layers.outputs.layers != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        layer: [bootstrap, application-infrastructure]
+        layer: ${{ fromJSON(needs.list-layers.outputs.layers) }}
     defaults:
       run:
-        working-directory: terraform/${{ matrix.layer }}
+        working-directory: ${{ matrix.layer.directory }}
+    env:
+      TFLINT_CONFIG: ${{ github.workspace }}/${{ matrix.layer.tflint_config }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,12 +88,12 @@ jobs:
         run: terraform validate -no-color
 
       - name: tflint --init
-        run: tflint --init
+        run: tflint --init --config "$TFLINT_CONFIG"
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: tflint
-        run: tflint --format compact
+        run: tflint --config "$TFLINT_CONFIG" --format compact
 
   lint-yaml:
     name: yamllint
