@@ -10,7 +10,8 @@ mise run verify
 ```
 
 The task walks every directory under `terraform/`, so it needs no layer list and
-stays correct when layers are added.
+stays correct when layers are added. Before `mise run setup` has created
+`terraform/`, it walks `cloud-profiles/*/terraform/` instead.
 
 Never run a command that reaches the cloud. `mise run init` and `mise run setup`
 are denied for you; the user runs those.
