@@ -135,8 +135,12 @@ tflint のルールセットもハッシュは書けない。代わりに `signa
 
 ### 更新
 
-GitHub Actions と Terraform provider は、Dependabot が新しい版への PR を出す
-（`.github/dependabot.yaml`）。表の残りは Dependabot が対応していないので、手で上げる。
+Dependabot が新しい版への PR を出すのは、GitHub Actions と Terraform provider だけ
+（`.github/dependabot.yaml`）。次のものは Dependabot が対応していないので、手で上げる。
+
+- Terraform / tflint / yamllint（`.mise.toml` と `mise.lock`）
+- tflint のルールセット（各 `.tflint.hcl`）
+- terraform-mcp-server の Docker イメージと context7 の npm パッケージ（`.mcp.json`）
 
 ## 初回構築
 
