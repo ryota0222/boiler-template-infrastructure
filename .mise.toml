@@ -13,9 +13,20 @@ run = '''
 set -u
 status=0
 
-for layer in terraform/*/; do
-  name=$(basename "$layer")
-  echo "=== $name ==="
+# terraform/ は setup が作るため、その前は cloud-profiles/ の雛形を検査する
+if [ -d terraform ]; then
+  set -- terraform/*/
+else
+  set -- cloud-profiles/*/terraform/*/
+fi
+
+for layer in "$@"; do
+  echo "=== ${layer%/} ==="
+
+  case "$layer" in
+    cloud-profiles/*) tflint_config="$PWD/${layer%%/terraform/*}/tflint.hcl" ;;
+    *) tflint_config="$PWD/.tflint.hcl" ;;
+  esac
 
   terraform fmt -check -diff "$layer" || status=1
 
@@ -25,7 +36,7 @@ for layer in terraform/*/; do
     echo "validate をスキップ: provider 未取得。mise run init を実行する"
   fi
 
-  tflint --chdir="$layer" --format compact || status=1
+  tflint --chdir="$layer" --config "$tflint_config" --format compact || status=1
 done
 
 echo "=== yaml ==="
@@ -36,14 +47,27 @@ exit $status
 
 [tasks.format]
 description = "terraform fmt の差分を書き込む"
-run = "terraform fmt -recursive terraform/"
+run = '''
+if [ -d terraform ]; then
+  terraform fmt -recursive terraform/
+else
+  terraform fmt -recursive cloud-profiles/
+fi
+'''
 
 [tasks.init]
 description = "各レイヤの provider を取得する。backend は無効なのでクラウドには接続しない"
 run = '''
 set -eu
-for layer in terraform/*/; do
-  echo "=== $(basename "$layer") ==="
+
+if [ -d terraform ]; then
+  set -- terraform/*/
+else
+  set -- cloud-profiles/*/terraform/*/
+fi
+
+for layer in "$@"; do
+  echo "=== ${layer%/} ==="
   terraform -chdir="$layer" init -backend=false -input=false
 done
 '''

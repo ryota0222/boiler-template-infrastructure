@@ -33,6 +33,9 @@ cp cloud-profiles/aws/rules/*.md ./.claude/rules/
 rm -rf cloud-profiles
 ```
 
+配置の前は、`mise run verify`・`mise run format`・`mise run init` がこのディレクトリの
+`terraform/` を対象にする。プロファイルを直したときは、配置せずにそのまま検査できる。
+
 配置後に `backend` の設定を実際の値へ書き換える。両プロファイルとも
 `CHANGE-ME-tfstate` を置いてある。
 
